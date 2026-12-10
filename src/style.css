@@ -15,3 +15,11 @@
 .login-roles button{min-height:46px;font-size:13px;font-weight:600}
 .login-card .login-bottom{margin-top:24px}
 .shell.is-collapsed .brand-wordmark{display:none}
+
+
+/* Accessible show/hide password control */
+.login-card .password-field{position:relative;display:flex;align-items:center}
+.login-card .password-field input{width:100%;padding-right:92px}
+.login-card .password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;border:0;border-radius:6px;background:transparent;padding:7px;color:#536f82;font:500 10px 'IBM Plex Sans Thai';cursor:pointer}
+.login-card .password-toggle:hover{background:#f0f4f7;color:#173d59}
+.login-card .password-toggle:focus-visible{outline:2px solid #6d9fbd;outline-offset:2px}
