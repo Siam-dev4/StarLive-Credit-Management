@@ -23,3 +23,13 @@
 .login-card .password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;border:0;border-radius:6px;background:transparent;padding:7px;color:#536f82;font:500 10px 'IBM Plex Sans Thai';cursor:pointer}
 .login-card .password-toggle:hover{background:#f0f4f7;color:#173d59}
 .login-card .password-toggle:focus-visible{outline:2px solid #6d9fbd;outline-offset:2px}
+
+.auth-error,.auth-success{display:block;text-align:center;margin:10px 0;padding:10px;border-radius:8px;font-size:11px}
+.auth-error{color:#a43c35;background:#fff0ef;border:1px solid #f2d1ce}
+.auth-success{color:#267348;background:#edf8f0;border:1px solid #d1ead8}
+.register-link{display:block;margin:12px auto;border:0;background:transparent;color:#a76e37;font:600 12px 'IBM Plex Sans Thai';cursor:pointer}
+.pending-approval{padding:20px;border-bottom:1px solid #e9eef2;background:#fcfdfe}
+.pending-row{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #edf1f4}
+.pending-row select{height:38px;border:1px solid #dfe7ed;border-radius:7px;padding:0 9px;background:white;font:11px 'IBM Plex Sans Thai';color:#425a6d}
+.pending-row .primary{padding:9px 13px}
+@media(max-width:720px){.pending-row{grid-template-columns:1fr 1fr}.pending-row>div{grid-column:1/-1}.pending-row .primary{grid-column:2}}
