@@ -14,6 +14,8 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+      - name: Validate Cloudflare Worker bundle
+        run: npx --yes wrangler@3.90.0 deploy --dry-run --config worker/wrangler.toml
       - name: Upload production build
         uses: actions/upload-artifact@v4
         with:
