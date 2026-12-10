@@ -1,0 +1,15 @@
+name = "starlive-credit-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-10"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "starlive-credit-db"
+database_id = "REPLACE_AFTER_PROVISIONING"
+
+[[r2_buckets]]
+binding = "DOCUMENTS"
+bucket_name = "starlive-credit-documents"
+
+[vars]
+# Set ADMIN_API_KEY as a Worker secret; never commit real credentials.
