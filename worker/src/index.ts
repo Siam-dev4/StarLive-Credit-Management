@@ -44,22 +44,22 @@ export default {
   const response=(data:unknown,status=200)=>json(data,status,origin,allowed);
   if(request.headers.has("origin")&&!allowed.includes(origin)) return new Response("Origin not allowed",{status:403});
   if(request.method==="OPTIONS") return new Response(null,{headers:cors(origin,allowed)});
-  if(url.pathname==="/api/health") return response({ok:true,service:"starlive-credit-api",auth:"enabled"},200,origin);
+  if(url.pathname==="/api/health") return response({ok:true,service:"starlive-credit-api",auth:"enabled"},200);
 
   if(url.pathname==="/api/auth/bootstrap"&&request.method==="POST"){
    try {
     const body=await request.json() as Record<string,unknown>;
-    if(!env.BOOTSTRAP_TOKEN || body.bootstrapToken!==env.BOOTSTRAP_TOKEN) return response({error:"Invalid setup token"},403,origin);
+    if(!env.BOOTSTRAP_TOKEN || body.bootstrapToken!==env.BOOTSTRAP_TOKEN) return response({error:"Invalid setup token"},403);
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{n:number}>();
-    if((count?.n||0)>0) return response({error:"Bootstrap is closed"},409,origin);
+    if((count?.n||0)>0) return response({error:"Bootstrap is closed"},409);
     const email=String(body.email||"").trim().toLowerCase(), password=String(body.password||""), name=String(body.displayName||"Super Admin").trim();
-    if(email!=="siamhrbp@siamhrbp.com" || password.length<14 || password.length>128) return response({error:"Use the authorized admin email and a password of at least 14 characters"},400,origin);
+    if(email!=="siamhrbp@siamhrbp.com" || password.length<14 || password.length>128) return response({error:"Use the authorized admin email and a password of at least 14 characters"},400);
     const salt=b64(random(16)), hash=await passwordHash(password,salt), id=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO users(id,email,display_name,role,password_salt,password_hash,active) VALUES(?,?,?,'superadmin',?,?,1)")
       .bind(id,email,name,salt,hash).run();
     await recordAudit(env,id,"BOOTSTRAP_SUPERADMIN","user",id);
-    return response({ok:true,message:"Super Admin created. Bootstrap is now permanently closed."},201,origin);
-   } catch { return response({error:"Bootstrap failed"},400,origin); }
+    return response({ok:true,message:"Super Admin created. Bootstrap is now permanently closed."},201);
+   } catch { return response({error:"Bootstrap failed"},400); }
   }
 
 
@@ -86,22 +86,22 @@ export default {
     if(!row) return response({error:"Invalid email or password"},401);
     if(!row.active) return response({error:"บัญชีนี้ยังไม่ได้รับอนุมัติหรือถูกระงับ กรุณาติดต่อ Super Admin"},403);
     const hash=await passwordHash(password,row.password_salt);
-    if(hash!==row.password_hash) return response({error:"Invalid email or password"},401,origin);
+    if(hash!==row.password_hash) return response({error:"Invalid email or password"},401);
     const token=b64(random(32)), tokenHash=await digest(token);
     await env.DB.prepare("INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+8 hours'))").bind(tokenHash,row.id).run();
     await recordAudit(env,row.id,"LOGIN","session",null);
-    return response({token,expiresIn:28800,user:{id:row.id,email:row.email,name:row.display_name,role:row.role}},200,origin);
-   } catch { return response({error:"Login failed"},400,origin); }
+    return response({token,expiresIn:28800,user:{id:row.id,email:row.email,name:row.display_name,role:row.role}},200);
+   } catch { return response({error:"Login failed"},400); }
   }
 
   if(url.pathname==="/api/auth/me"&&request.method==="GET"){
    const user=await sessionUser(request,env);
-   return user?json({user:{id:user.id,email:user.email,name:user.display_name,role:user.role}},200,origin):json({error:"Unauthorized"},401,origin);
+   return user?response({user:{id:user.id,email:user.email,name:user.display_name,role:user.role}}):response({error:"Unauthorized"},401);
   }
   if(url.pathname==="/api/auth/logout"&&request.method==="POST"){
    const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
    if(token) await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash=?").bind(await digest(token)).run();
-   return response({ok:true},200,origin);
+   return response({ok:true},200);
   }
 
 
@@ -124,34 +124,34 @@ export default {
   }
 
   if(url.pathname==="/api/admin/users"&&request.method==="GET"){
-   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403,origin);
+   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403);
    const rows=await env.DB.prepare("SELECT id,email,display_name AS name,role,active,approval_status,created_at FROM users ORDER BY created_at").all();
-   return response(rows.results,200,origin);
+   return response(rows.results,200);
   }
   if(url.pathname==="/api/admin/users"&&request.method==="POST"){
-   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403,origin);
+   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403);
    try{
     const b=await request.json() as Record<string,unknown>, email=String(b.email||"").trim().toLowerCase(), password=String(b.password||""), role=String(b.role||"sales") as Role;
-    if(!email.includes("@")||!roles.includes(role)||password.length<14) return response({error:"Invalid user data; password must be at least 14 characters"},400,origin);
+    if(!email.includes("@")||!roles.includes(role)||password.length<14) return response({error:"Invalid user data; password must be at least 14 characters"},400);
     const salt=b64(random(16)),hash=await passwordHash(password,salt),id=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO users(id,email,display_name,role,password_salt,password_hash,active,approval_status) VALUES(?,?,?,?,?,?,1,'APPROVED')")
       .bind(id,email,String(b.name||email),role,salt,hash).run();
     await recordAudit(env,actor.id,"CREATE_USER","user",id,{email,role});
-    return response({id,email,role},201,origin);
-   }catch{return response({error:"Unable to create user"},400,origin);}
+    return response({id,email,role},201);
+   }catch{return response({error:"Unable to create user"},400);}
   }
   const userMatch=url.pathname.match(/^\/api\/admin\/users\/([^/]+)$/);
   if(userMatch&&request.method==="PATCH"){
-   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403,origin);
+   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403);
    try{
     const id=decodeURIComponent(userMatch[1]),b=await request.json() as Record<string,unknown>;
     const current=await env.DB.prepare("SELECT id,role,active FROM users WHERE id=?").bind(id).first<{id:string,role:Role,active:number}>();
-    if(!current) return response({error:"User not found"},404,origin);
+    if(!current) return response({error:"User not found"},404);
     const nextRole=(b.role??current.role) as Role, nextActive=b.active===undefined?current.active:(b.active?1:0);
-    if(!roles.includes(nextRole)) return response({error:"Invalid role"},400,origin);
+    if(!roles.includes(nextRole)) return response({error:"Invalid role"},400);
     if(current.role==="superadmin"&&(nextRole!=="superadmin"||!nextActive)){
       const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role='superadmin' AND active=1").first<{n:number}>();
-      if((count?.n||0)<=1) return response({error:"Cannot disable or demote the last active Super Admin"},409,origin);
+      if((count?.n||0)<=1) return response({error:"Cannot disable or demote the last active Super Admin"},409);
     }
     await env.DB.prepare("UPDATE users SET display_name=?,email=?,role=?,active=? WHERE id=?")
       .bind(String(b.name??""),String(b.email??""),nextRole,nextActive,id).run();
@@ -160,44 +160,44 @@ export default {
       await env.DB.prepare("UPDATE users SET password_salt=?,password_hash=? WHERE id=?").bind(salt,hash,id).run();
     }
     await recordAudit(env,actor.id,"UPDATE_USER","user",id,{role:nextRole,active:nextActive});
-    return response({ok:true},200,origin);
-   }catch{return response({error:"Unable to update user"},400,origin);}
+    return response({ok:true},200);
+   }catch{return response({error:"Unable to update user"},400);}
   }
   if(userMatch&&request.method==="DELETE"){
-   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403,origin);
+   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403);
    const id=decodeURIComponent(userMatch[1]);
-   if(id===actor.id) return response({error:"Cannot delete your own account"},409,origin);
+   if(id===actor.id) return response({error:"Cannot delete your own account"},409);
    const target=await env.DB.prepare("SELECT role FROM users WHERE id=?").bind(id).first<{role:Role}>();
-   if(!target) return response({error:"User not found"},404,origin);
+   if(!target) return response({error:"User not found"},404);
    if(target.role==="superadmin"){
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role='superadmin' AND active=1").first<{n:number}>();
-    if((count?.n||0)<=1) return response({error:"Cannot delete the last active Super Admin"},409,origin);
+    if((count?.n||0)<=1) return response({error:"Cannot delete the last active Super Admin"},409);
    }
    await env.DB.prepare("DELETE FROM users WHERE id=?").bind(id).run();
    await recordAudit(env,actor.id,"DELETE_USER","user",id);
-   return response({ok:true},200,origin);
+   return response({ok:true},200);
   }
 
   if(url.pathname==="/api/applications"&&request.method==="POST"){
    try{
     const body=await request.json() as Record<string,unknown>;
-    for(const key of ["applicantType","applicantName","requestedLimit","channel"]) if(!body[key]) return response({error:`Missing field: ${key}`},400,origin);
+    for(const key of ["applicantType","applicantName","requestedLimit","channel"]) if(!body[key]) return response({error:`Missing field: ${key}`},400);
     const id=crypto.randomUUID(),ref="CR-"+new Date().getFullYear()+"-"+id.slice(0,8).toUpperCase();
     await env.DB.prepare("INSERT INTO credit_applications (id,reference_no,applicant_type,applicant_name,requested_limit,channel,status,created_at) VALUES(?,?,?,?,?,?,'RECEIVED',datetime('now'))")
       .bind(id,ref,String(body.applicantType),String(body.applicantName),Number(body.requestedLimit),String(body.channel)).run();
-    return response({id,referenceNo:ref,status:"RECEIVED"},201,origin);
-   }catch{return response({error:"Invalid application payload"},400,origin);}
+    return response({id,referenceNo:ref,status:"RECEIVED"},201);
+   }catch{return response({error:"Invalid application payload"},400);}
   }
   if(url.pathname.startsWith("/api/applications/")&&request.method==="GET"){
    const ref=decodeURIComponent(url.pathname.split("/").pop()||"");
    const row=await env.DB.prepare("SELECT reference_no,applicant_name,status,created_at FROM credit_applications WHERE reference_no=?").bind(ref).first();
-   return row?json(row,200,origin):json({error:"Application not found"},404,origin);
+   return row?json(row,200):json({error:"Application not found"},404);
   }
   if(url.pathname==="/api/admin/applications"&&request.method==="GET"){
-   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403,origin);
+   const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403);
    const rows=await env.DB.prepare("SELECT * FROM credit_applications ORDER BY created_at DESC LIMIT 200").all();
-   return response(rows.results,200,origin);
+   return response(rows.results,200);
   }
-  return response({error:"Not found"},404,origin);
+  return response({error:"Not found"},404);
  }
 };
