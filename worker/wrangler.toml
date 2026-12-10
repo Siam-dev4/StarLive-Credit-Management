@@ -5,7 +5,7 @@ compatibility_date = "2026-12-10"
 [[d1_databases]]
 binding = "DB"
 database_name = "starlive-credit-db"
-database_id = "REPLACE_AFTER_PROVISIONING"
+database_id = "0b69e71a-5aeb-4fdd-81ff-83e2715ea033"
 
 [[r2_buckets]]
 binding = "DOCUMENTS"
