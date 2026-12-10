@@ -19,7 +19,7 @@ const seedUsers:User[]=[
 {id:3,name:"hr.recruit@iamdp.local",email:"hr.recruit@iamdp.local",role:"sales",active:true},
 {id:4,name:"patcharapol@starliveonline.local",email:"patcharapol@starliveonline.local",role:"executive",active:true},
 {id:5,name:"siamhrbp@siamhrbp.com",email:"siamhrbp@siamhrbp.com",role:"superadmin",active:true}];
-const roles:Role[]=["customer","accounting","sales","executive","superadmin"];
+const roles:Role[]=["customer","accounting","sales","executive"];
 const roleName=(r:Role,l:Lang)=>({customer:{th:"ลูกค้า",en:"Customer",cn:"客户"},accounting:{th:"บัญชี",en:"Accounting",cn:"会计"},sales:{th:"ฝ่ายขาย",en:"Sales",cn:"销售"},executive:{th:"ผู้บริหาร",en:"Executive",cn:"管理层"},superadmin:{th:"Super Admin",en:"Super Admin",cn:"超级管理员"}}[r][l]);
 const copy={
 th:{overview:"ภาพรวม",applications:"ทะเบียนคำขอเครดิต",customers:"ข้อมูลลูกค้า",scoring:"ประเมิน Credit Scoring",approvals:"อนุมัติวงเงิน",credit:"ควบคุมวงเงิน / ออเดอร์",documents:"คลังเอกสาร",collections:"วางบิลและติดตามหนี้",policy:"ตั้งค่านโยบายเครดิต",settings:"ตั้งค่าระบบ",subtitle:"ระบบบริหารเครดิตการค้าและคำขอวงเงินเครดิต",portal:"Customer Portal",login:"เข้าสู่ระบบบัญชี",email:"อีเมล",password:"รหัสผ่าน",signIn:"เข้าสู่ระบบ",logout:"ออกจากระบบ",create:"สร้างคำขอเครดิต",users:"ผู้ใช้งานและสิทธิ์",search:"ค้นหาชื่อหรืออีเมล",account:"บัญชี",role:"บทบาท / สิทธิ์",manage:"จัดการบัญชี",edit:"แก้ไขบัญชี",reset:"รีเซ็ตรหัสผ่าน",active:"ใช้งาน",inactive:"ระงับ",name:"ชื่อผู้ใช้งาน",save:"บันทึก",cancel:"ยกเลิก",loginHint:"เลือกหน้าต่างเข้าใช้งานตามประเภทผู้ใช้",demo:"โหมดตัวอย่าง: ยังไม่เชื่อมระบบยืนยันตัวตนจริง",footer:"© 2026 StarLive Online Co., Ltd. · StarLive Credit Management"},
