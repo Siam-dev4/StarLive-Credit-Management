@@ -4,7 +4,7 @@ export interface Env {
   ALLOWED_ORIGINS?: string;
 }
 type Role = "customer" | "accounting" | "sales" | "executive" | "superadmin";
-const roles: Role[] = ["customer","accounting","sales","executive","superadmin"];
+const roles: Role[] = ["customer","accounting","sales","executive"];
 const cors = (origin: string, allowed: string[]) => ({
   "access-control-allow-origin": allowed.includes(origin) ? origin : allowed[0],
   "access-control-allow-headers": "content-type,authorization",
@@ -29,7 +29,7 @@ async function sessionUser(request:Request, env:Env) {
   const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
   if(!token) return null;
   const tokenHash=await digest(token);
-  return await env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role,u.active FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.active=1")
+  return await env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role,u.active FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.active=1 AND u.approval_status='APPROVED'")
     .bind(tokenHash).first<{id:string,email:string,display_name:string,role:Role,active:number}>();
 }
 async function requireAdmin(request:Request,env:Env) {
@@ -145,16 +145,16 @@ export default {
    const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403);
    try{
     const id=decodeURIComponent(userMatch[1]),b=await request.json() as Record<string,unknown>;
-    const current=await env.DB.prepare("SELECT id,role,active FROM users WHERE id=?").bind(id).first<{id:string,role:Role,active:number}>();
+    const current=await env.DB.prepare("SELECT id,role,active,display_name AS name,email FROM users WHERE id=?").bind(id).first<{id:string,role:Role,active:number,name:string,email:string}>();
     if(!current) return response({error:"User not found"},404);
     const nextRole=(b.role??current.role) as Role, nextActive=b.active===undefined?current.active:(b.active?1:0);
-    if(!roles.includes(nextRole)) return response({error:"Invalid role"},400);
+    if(!roles.includes(nextRole) && !(current.role==="superadmin" && nextRole==="superadmin")) return response({error:"Invalid role"},400);
     if(current.role==="superadmin"&&(nextRole!=="superadmin"||!nextActive)){
       const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role='superadmin' AND active=1").first<{n:number}>();
       if((count?.n||0)<=1) return response({error:"Cannot disable or demote the last active Super Admin"},409);
     }
-    await env.DB.prepare("UPDATE users SET display_name=?,email=?,role=?,active=? WHERE id=?")
-      .bind(String(b.name??""),String(b.email??""),nextRole,nextActive,id).run();
+    await env.DB.prepare("UPDATE users SET display_name=?,email=?,role=?,active=?,updated_at=datetime('now') WHERE id=?")
+      .bind(String(b.name??current.name),String(b.email??current.email),nextRole,nextActive,id).run();
     if(typeof b.password==="string"&&b.password.length>=14){
       const salt=b64(random(16)),hash=await passwordHash(b.password,salt);
       await env.DB.prepare("UPDATE users SET password_salt=?,password_hash=? WHERE id=?").bind(salt,hash,id).run();
@@ -191,7 +191,7 @@ export default {
   if(url.pathname.startsWith("/api/applications/")&&request.method==="GET"){
    const ref=decodeURIComponent(url.pathname.split("/").pop()||"");
    const row=await env.DB.prepare("SELECT reference_no,applicant_name,status,created_at FROM credit_applications WHERE reference_no=?").bind(ref).first();
-   return row?json(row,200):json({error:"Application not found"},404);
+   return row?response(row,200):response({error:"Application not found"},404);
   }
   if(url.pathname==="/api/admin/applications"&&request.method==="GET"){
    const actor=await requireAdmin(request,env); if(!actor) return response({error:"Forbidden"},403);
