@@ -5,11 +5,11 @@ compatibility_date = "2026-12-10"
 [[d1_databases]]
 binding = "DB"
 database_name = "starlive-credit-db"
-database_id = "0b69e71a-5aeb-4fdd-81ff-83e2715ea033"
+database_id = "9a08003c-481c-4b46-b699-ce898d3f3f17"
 
 [[r2_buckets]]
 binding = "DOCUMENTS"
 bucket_name = "starlive-credit-documents"
 
 [vars]
-# Set ADMIN_API_KEY as a Worker secret; never commit real credentials.
+ALLOWED_ORIGINS = "https://starlive-credit-management.wewill-dev4.workers.dev"
